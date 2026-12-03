@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>World Windows — live cameras around the world</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#060a09;color:#eafff3;font-family:Georgia,'Times New Roman',serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    min-height:100dvh;display:flex;flex-direction:column;
+  }
+  header{padding:22px 18px 6px;text-align:center}
+  h1{font-size:15px;letter-spacing:6px;font-weight:normal;color:#3dff9e}
+  .sub{font-style:italic;font-size:13px;color:#9fd8bb;margin-top:6px}
+  #randomBtn{
+    display:block;margin:18px auto 4px;padding:16px 34px;
+    background:#3dff9e;color:#04120a;border:none;border-radius:999px;
+    font-family:inherit;font-size:17px;letter-spacing:1px;cursor:pointer;
+    box-shadow:0 0 26px rgba(61,255,158,.35);
+  }
+  #randomBtn:active{transform:scale(.97)}
+  .randomHint{text-align:center;font-size:12px;color:#7fae94;font-style:italic;margin-top:8px}
+  main{flex:1;padding:16px 14px 10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:860px;margin:0 auto}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  .card{
+    position:relative;border-radius:14px;overflow:hidden;cursor:pointer;
+    background:#0c1512;border:1px solid rgba(61,255,158,.16);aspect-ratio:16/10.5;
+  }
+  .card img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+  .card .noposter{
+    width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(150deg,#0d2b1d,#08130d 60%,#0a1a26);
+    font-size:34px;color:rgba(61,255,158,.5);letter-spacing:2px;
+  }
+  .card .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(2,8,5,.88) 0%,rgba(2,8,5,.25) 45%,rgba(2,8,5,0) 70%)}
+  .card .meta{position:absolute;left:10px;right:10px;bottom:8px}
+  .card .city{font-size:16px;line-height:1.15}
+  .card .country{font-size:11px;color:#9fd8bb;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+  .card .clock{position:absolute;top:8px;right:10px;font-size:12px;color:#eafff3;background:rgba(2,8,5,.55);padding:2px 8px;border-radius:999px}
+  .liveDot{
+    position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:5px;
+    font-size:10px;letter-spacing:2px;color:#ffb3b3;background:rgba(2,8,5,.55);padding:2px 8px;border-radius:999px;
+  }
+  .liveDot i{width:7px;height:7px;border-radius:50%;background:#ff5252;display:block;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  footer{
+    text-align:center;font-size:11.5px;color:#5f8570;font-style:italic;
+    padding:10px 16px;padding-bottom:34px;padding-bottom:max(34px, calc(10px + env(safe-area-inset-bottom)));
+  }
+  /* ---------- full-screen player ---------- */
+  #player{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:10}
+  #player.open{display:flex}
+  #player .bar{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;background:#060a09;
+  }
+  #player .bar.top{justify-content:space-between}
+  #player .bar.bottom{
+    justify-content:space-between;
+    padding-bottom:34px;padding-bottom:max(34px, calc(10px + env(safe-area-inset-bottom)));
+  }
+  #pTitle{font-size:15px}
+  #pTitle small{display:block;font-size:11px;color:#9fd8bb;letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+  #pClock{font-size:13px;color:#9fd8bb;white-space:nowrap}
+  #frameWrap{flex:1;position:relative;background:#000}
+  #frameWrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .pbtn{
+    background:#122019;color:#eafff3;border:1px solid rgba(61,255,158,.35);
+    padding:12px 20px;border-radius:999px;font-family:inherit;font-size:15px;cursor:pointer;
+  }
+  .pbtn:active{transform:scale(.96)}
+  .pbtn.go{background:#3dff9e;color:#04120a;border-color:#3dff9e}
+  #bstamp{position:fixed;right:8px;bottom:6px;font-size:9px;color:rgba(234,255,243,.28);z-index:5;pointer-events:none}
+  @media (prefers-reduced-motion: reduce){.liveDot i{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>WORLD WINDOWS</h1>
+  <div class="sub">live windows on the world, one tap away</div>
+  <button id="randomBtn" type="button">Somewhere random</button>
+  <div class="randomHint">drop me in a city I did not choose</div>
+</header>
+<main><div class="grid" id="grid"></div></main>
+<footer>Every camera is a public live stream, broadcasting right now. Times are local to each city.</footer>
+
+<div id="player" role="dialog" aria-label="Live camera player">
+  <div class="bar top">
+    <div id="pTitle"></div>
+    <div id="pClock"></div>
+  </div>
+  <div id="frameWrap"></div>
+  <div class="bar bottom">
+    <button class="pbtn" id="backBtn" type="button">Back</button>
+    <button class="pbtn go" id="anotherBtn" type="button">Another city</button>
+  </div>
+</div>
+<div id="bstamp">B1</div>
+
+<script data-goatcounter="https://georgestriderbuilds.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+'use strict';
+// ============================== the cameras ==============================
+// Only streams verified live AND embeddable at build time belong here.
+var CAMS=[
+{city:'New York',country:'USA',label:'Times Square',tz:'America/New_York',type:'video',id:'KHy_n-EMWY8'},
+  {city:'Tokyo',country:'Japan',label:'Shibuya Scramble Crossing',tz:'Asia/Tokyo',type:'video',id:'5B4LmH4JbnY'},
+  {city:'Venice',country:'Italy',label:'The Grand Canal',tz:'Europe/Rome',type:'video',id:'zKGzYuT5tg0'},
+  {city:'Santorini',country:'Greece',label:'Caldera view from Fira',tz:'Europe/Athens',type:'video',id:'hfXfsrcky7A'},
+  {city:'Namib Desert',country:'Namibia',label:'The waterhole',tz:'Africa/Windhoek',type:'video',id:'ydYDqZQpim8'},
+  {city:'Rio de Janeiro',country:'Brazil',label:'Copacabana Beach',tz:'America/Sao_Paulo',type:'video',id:'A9Ztonz1Lgs'},
+  {city:'Prague',country:'Czechia',label:'Old Town',tz:'Europe/Prague',type:'video',id:'kvYMIaXclIE'},
+  {city:'Amsterdam',country:'Netherlands',label:'Harbour & canal ring',tz:'Europe/Amsterdam',type:'video',id:'9Pm6Ji6tm7s'},
+  {city:'Sydney',country:'Australia',label:'The Harbour',tz:'Australia/Sydney',type:'video',id:'5uZa3-RMFos'},
+  {city:'Honolulu',country:'USA',label:'Waikiki Beach',tz:'Pacific/Honolulu',type:'video',id:'IqSbxLza-Xk'},
+  {city:'London',country:'United Kingdom',label:'Abbey Road crossing',tz:'Europe/London',type:'video',id:'zMCea32gpmg'},
+  {city:'Key West',country:'USA',label:'Duval Street',tz:'America/New_York',type:'video',id:'BP9AtblEpXE'}
+];
+var EMBED='https://www.youtube-nocookie.com/embed/';
+function embedURL(cam){
+  if(cam.type==='channel')return EMBED+'live_stream?channel='+cam.id+'&autoplay=1&mute=1&playsinline=1&rel=0';
+  return EMBED+cam.id+'?autoplay=1&mute=1&playsinline=1&rel=0';
+}
+function posterURL(cam){
+  return cam.type==='video'?'https://i.ytimg.com/vi/'+cam.id+'/hqdefault.jpg':'';
+}
+// ============================== clocks ==============================
+function cityTime(tz){
+  try{
+    return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:tz}).format(new Date());
+  }catch(e){return ''}
+}
+// ============================== grid ==============================
+var grid=document.getElementById('grid');
+var clockEls=[];
+CAMS.forEach(function(cam,idx){
+  var card=document.createElement('div');card.className='card';
+  var p=posterURL(cam);
+  if(p){var img=document.createElement('img');img.src=p;img.alt=cam.city;img.loading='lazy';card.appendChild(img)}
+  else{var np=document.createElement('div');np.className='noposter';np.textContent=cam.city.charAt(0);card.appendChild(np)}
+  var dot=document.createElement('div');dot.className='liveDot';dot.innerHTML='<i></i>LIVE';card.appendChild(dot);
+  var clock=document.createElement('div');clock.className='clock';clock.textContent=cityTime(cam.tz);card.appendChild(clock);
+  clockEls.push({el:clock,tz:cam.tz});
+  var shade=document.createElement('div');shade.className='shade';card.appendChild(shade);
+  var meta=document.createElement('div');meta.className='meta';
+  var mc=document.createElement('div');mc.className='city';mc.textContent=cam.city;
+  var mk=document.createElement('div');mk.className='country';mk.textContent=cam.country;
+  meta.appendChild(mc);meta.appendChild(mk);
+  card.appendChild(meta);
+  card.addEventListener('click',function(){openCam(idx)});
+  grid.appendChild(card);
+});
+setInterval(function(){
+  clockEls.forEach(function(c){c.el.textContent=cityTime(c.tz)});
+  if(current>=0)pClock.textContent=cityTime(CAMS[current].tz);
+},20000);
+// ============================== player ==============================
+var player=document.getElementById('player'),frameWrap=document.getElementById('frameWrap'),
+    pTitle=document.getElementById('pTitle'),pClock=document.getElementById('pClock'),
+    current=-1;
+function openCam(idx){
+  current=idx;var cam=CAMS[idx];
+  pTitle.innerHTML='';pTitle.appendChild(document.createTextNode(cam.city));
+  var sm=document.createElement('small');sm.textContent=cam.country+' · '+cam.label;pTitle.appendChild(sm);
+  pClock.textContent=cityTime(cam.tz);
+  frameWrap.innerHTML='';
+  var f=document.createElement('iframe');
+  f.src=embedURL(cam);
+  f.title=cam.city+' live camera';
+  f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen=true;
+  f.referrerPolicy='no-referrer';
+  frameWrap.appendChild(f);
+  player.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeCam(){
+  player.classList.remove('open');
+  frameWrap.innerHTML='';
+  document.body.style.overflow='';
+  current=-1;
+}
+function randomCam(){
+  if(CAMS.length<2){openCam(0);return}
+  var idx=current;
+  while(idx===current)idx=Math.floor(Math.random()*CAMS.length);
+  openCam(idx);
+}
+document.getElementById('randomBtn').addEventListener('click',randomCam);
+document.getElementById('anotherBtn').addEventListener('click',randomCam);
+document.getElementById('backBtn').addEventListener('click',closeCam);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCam()});
+</script>
+</body>
+</html>
