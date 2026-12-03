@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="referrer" content="no-referrer">
 <title>World Windows — live cameras around the world</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -99,7 +98,7 @@
     <button class="pbtn go" id="anotherBtn" type="button">Another city</button>
   </div>
 </div>
-<div id="bstamp">B1</div>
+<div id="bstamp">B2</div>
 
 <script data-goatcounter="https://georgestriderbuilds.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
@@ -140,8 +139,24 @@ var clockEls=[];
 CAMS.forEach(function(cam,idx){
   var card=document.createElement('div');card.className='card';
   var p=posterURL(cam);
-  if(p){var img=document.createElement('img');img.src=p;img.alt=cam.city;img.loading='lazy';card.appendChild(img)}
-  else{var np=document.createElement('div');np.className='noposter';np.textContent=cam.city.charAt(0);card.appendChild(np)}
+  function addFallback(){if(card.querySelector('.noposter'))return;var np=document.createElement('div');np.className='noposter';np.textContent=cam.city.charAt(0);card.insertBefore(np,card.firstChild)}
+  if(p){
+    var img=document.createElement('img');img.src=p;img.alt=cam.city;img.loading='lazy';img.crossOrigin='anonymous';
+    // A live poster can come back as a near-black frame (a rooftop cam
+    // at 4 AM). If it does, swap in the letter tile instead of a hole.
+    img.onload=function(){
+      try{
+        var c=document.createElement('canvas');c.width=16;c.height=10;
+        var g=c.getContext('2d');g.drawImage(img,0,0,16,10);
+        var d=g.getImageData(0,0,16,10).data,sum=0;
+        for(var i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2];
+        if(sum/(d.length/4)/3<7){img.remove();addFallback()}
+      }catch(e){}
+    };
+    img.onerror=function(){img.remove();addFallback()};
+    card.appendChild(img);
+  }
+  else addFallback();
   var dot=document.createElement('div');dot.className='liveDot';dot.innerHTML='<i></i>LIVE';card.appendChild(dot);
   var clock=document.createElement('div');clock.className='clock';clock.textContent=cityTime(cam.tz);card.appendChild(clock);
   clockEls.push({el:clock,tz:cam.tz});
@@ -173,7 +188,9 @@ function openCam(idx){
   f.title=cam.city+' live camera';
   f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen=true;
-  f.referrerPolicy='no-referrer';
+  // YouTube's player refuses to configure (error 153) when the embed
+  // request carries no Referer, so the frame must send our origin.
+  f.referrerPolicy='strict-origin-when-cross-origin';
   frameWrap.appendChild(f);
   player.classList.add('open');
   document.body.style.overflow='hidden';
