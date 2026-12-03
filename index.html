@@ -98,7 +98,7 @@
     <button class="pbtn go" id="anotherBtn" type="button">Another city</button>
   </div>
 </div>
-<div id="bstamp">B2</div>
+<div id="bstamp">B3</div>
 
 <script data-goatcounter="https://georgestriderbuilds.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
@@ -113,7 +113,7 @@ var CAMS=[
   {city:'Namib Desert',country:'Namibia',label:'The waterhole',tz:'Africa/Windhoek',type:'video',id:'ydYDqZQpim8'},
   {city:'Rio de Janeiro',country:'Brazil',label:'Copacabana Beach',tz:'America/Sao_Paulo',type:'video',id:'A9Ztonz1Lgs'},
   {city:'Prague',country:'Czechia',label:'Old Town',tz:'Europe/Prague',type:'video',id:'kvYMIaXclIE'},
-  {city:'Amsterdam',country:'Netherlands',label:'Harbour & canal ring',tz:'Europe/Amsterdam',type:'video',id:'9Pm6Ji6tm7s'},
+  {city:'Santa Monica',country:'USA',label:'The Pier & Ferris wheel',tz:'America/Los_Angeles',type:'video',id:'v97JpT3ZA0w'},
   {city:'Sydney',country:'Australia',label:'The Harbour',tz:'Australia/Sydney',type:'video',id:'5uZa3-RMFos'},
   {city:'Honolulu',country:'USA',label:'Waikiki Beach',tz:'Pacific/Honolulu',type:'video',id:'IqSbxLza-Xk'},
   {city:'London',country:'United Kingdom',label:'Abbey Road crossing',tz:'Europe/London',type:'video',id:'zMCea32gpmg'},
@@ -150,7 +150,7 @@ CAMS.forEach(function(cam,idx){
         var g=c.getContext('2d');g.drawImage(img,0,0,16,10);
         var d=g.getImageData(0,0,16,10).data,sum=0;
         for(var i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2];
-        if(sum/(d.length/4)/3<7){img.remove();addFallback()}
+        if(sum/(d.length/4)/3<12){img.remove();addFallback()}
       }catch(e){}
     };
     img.onerror=function(){img.remove();addFallback()};
